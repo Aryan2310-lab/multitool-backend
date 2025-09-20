@@ -1,4 +1,5 @@
 // backend/server.js
+console.log('Server starting...');
 require('dotenv').config();
 const express = require('express');
 const multer = require('multer');
@@ -12,6 +13,8 @@ const app = express();
 const upload = multer({ dest: 'uploads/' });
 app.use(cors());
 app.use(express.static('public'));
+
+console.error(error);
 
 // Image convert, resize, compress endpoint
 app.post('/api/image-process', upload.single('image'), async (req, res) => {
@@ -42,6 +45,8 @@ app.post('/api/image-process', upload.single('image'), async (req, res) => {
 });
 
 // Image to PDF endpoint
+console.error(error);
+
 app.post('/api/image-to-pdf', upload.array('images'), (req, res) => {
   try {
     const outputPDF = `processed/${Date.now()}_output.pdf`;
@@ -75,6 +80,7 @@ app.post('/api/file-transfer', upload.single('file'), (req, res) => {
 
 const fetch = require('node-fetch');
 const FormData = require('form-data');
+console.error(error);
 
 app.post('/api/remove-bg', upload.single('image'), async (req, res) => {
   const formData = new FormData();
