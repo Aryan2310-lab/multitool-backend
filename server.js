@@ -14,7 +14,7 @@ const upload = multer({ dest: 'uploads/' });
 app.use(cors());
 app.use(express.static('public'));
 
-console.error(error);
+
 
 // Image convert, resize, compress endpoint
 app.post('/api/image-process', upload.single('image'), async (req, res) => {
