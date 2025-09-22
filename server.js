@@ -101,5 +101,10 @@ app.post('/api/remove-bg', upload.single('image'), async (req, res) => {
     res.status(500).send('Background removal failed');
   }
 });
-process.on('uncaughtException', err => console.error('Uncaught Exception:', err));
-process.on('unhandledRejection', err => console.error('Unhandled Rejection:', err));
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err);
+});
+
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled Rejection:', err);
+});
