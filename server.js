@@ -5,9 +5,11 @@ const multer = require('multer');
 const sharp = require('sharp');
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
+const path = require('path');
 const cors = require('cors');
 const fetch = require('node-fetch');
 const FormData = require('form-data');
+const { v4: uuidv4 } = require('uuid');
 
 const app = express();
 const upload = multer({ dest: 'uploads/' });
@@ -17,6 +19,7 @@ app.use(express.static('public'));
 if (!fs.existsSync('uploads')) fs.mkdirSync('uploads');
 if (!fs.existsSync('processed')) fs.mkdirSync('processed');
 
+// Image convert, resize, compress endpoint
 app.post('/api/image-process', upload.single('image'), async (req, res) => {
   try {
     const { format, width, height, quality } = req.body;
@@ -40,6 +43,7 @@ app.post('/api/image-process', upload.single('image'), async (req, res) => {
   }
 });
 
+// Image to PDF endpoint
 app.post('/api/image-to-pdf', upload.array('images'), (req, res) => {
   try {
     const outputPDF = `processed/${Date.now()}_output.pdf`;
@@ -64,11 +68,51 @@ app.post('/api/image-to-pdf', upload.array('images'), (req, res) => {
   }
 });
 
+// Temporary file storage with expiry
+const TWO_DAYS = 2 * 24 * 60 * 60 * 1000; // milliseconds
+const fileStorage = new Map();
+
 app.post('/api/file-transfer', upload.single('file'), (req, res) => {
-  res.download(req.file.path, req.file.originalname, () => {
-    fs.unlinkSync(req.file.path);
+  const fileId = uuidv4();
+  const filePath = req.file.path;
+  const uploadedAt = Date.now();
+  fileStorage.set(fileId, { path: filePath, name: req.file.originalname, uploadedAt });
+
+  // Return temporary sharing link
+  res.json({ url: `${process.env.BASE_URL || 'https://multitool-backend.onrender.com'}/file/${fileId}` });
+});
+
+app.get('/file/:id', (req, res) => {
+  const fileData = fileStorage.get(req.params.id);
+  if (!fileData) return res.status(404).send('File not found or expired');
+
+  if (Date.now() - fileData.uploadedAt > TWO_DAYS) {
+    // Clean up expired file
+    try { fs.unlinkSync(fileData.path); } catch {}
+    fileStorage.delete(req.params.id);
+    return res.status(404).send('File expired');
+  }
+
+  res.download(fileData.path, fileData.name, err => {
+    if (!err) {
+      try { fs.unlinkSync(fileData.path); } catch {}
+      fileStorage.delete(req.params.id);
+    }
   });
 });
+
+// Periodic cleanup of expired files
+setInterval(() => {
+  const now = Date.now();
+  for (const [fileId, file] of fileStorage.entries()) {
+    if (now - file.uploadedAt > TWO_DAYS) {
+      try { fs.unlinkSync(file.path); } catch {}
+      fileStorage.delete(fileId);
+    }
+  }
+}, 60 * 60 * 1000); // every hour
+
+// Background removal and remaining API endpoints unchanged...
 
 app.post('/api/remove-bg', upload.single('image'), async (req, res) => {
   const formData = new FormData();
