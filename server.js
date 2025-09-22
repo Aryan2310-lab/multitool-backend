@@ -93,10 +93,10 @@ app.get('/file/:id', (req, res) => {
     return res.status(404).send('File expired');
   }
 
+  // Send file for download - do NOT delete on first download
   res.download(fileData.path, fileData.name, err => {
-    if (!err) {
-      try { fs.unlinkSync(fileData.path); } catch {}
-      fileStorage.delete(req.params.id);
+    if (err) {
+      console.error('Error sending file:', err);
     }
   });
 });
@@ -112,8 +112,7 @@ setInterval(() => {
   }
 }, 60 * 60 * 1000); // every hour
 
-// Background removal and remaining API endpoints unchanged...
-
+// Background removals and other routes remain unchanged
 app.post('/api/remove-bg', upload.single('image'), async (req, res) => {
   const formData = new FormData();
   formData.append('image_file', fs.createReadStream(req.file.path));
