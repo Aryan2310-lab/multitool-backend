@@ -14,6 +14,8 @@ const app = express();
 const upload = multer({ dest: 'uploads/' });
 app.use(cors());
 app.use(express.static('public'));
+if (!fs.existsSync('uploads')) fs.mkdirSync('uploads');
+if (!fs.existsSync('processed')) fs.mkdirSync('processed');
 
 // Image convert, resize, compress endpoint
 app.post('/api/image-process', upload.single('image'), async (req, res) => {
@@ -99,3 +101,5 @@ app.post('/api/remove-bg', upload.single('image'), async (req, res) => {
     res.status(500).send('Background removal failed');
   }
 });
+process.on('uncaughtException', err => console.error('Uncaught Exception:', err));
+process.on('unhandledRejection', err => console.error('Unhandled Rejection:', err));
