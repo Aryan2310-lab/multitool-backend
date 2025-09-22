@@ -7,6 +7,8 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
+const fetch = require('node-fetch');
+const FormData = require('form-data');
 
 const app = express();
 const upload = multer({ dest: 'uploads/' });
@@ -67,15 +69,12 @@ app.post('/api/image-to-pdf', upload.array('images'), (req, res) => {
 
 // Basic file transfer endpoint (upload and immediate download simulation)
 app.post('/api/file-transfer', upload.single('file'), (req, res) => {
-  // Here you could implement storage and link generation, for demo we just return file for immediate download
   res.download(req.file.path, req.file.originalname, (err) => {
     fs.unlinkSync(req.file.path);
   });
 });
 
-const fetch = require('node-fetch');
-const FormData = require('form-data');
-
+// Background remover endpoint
 app.post('/api/remove-bg', upload.single('image'), async (req, res) => {
   const formData = new FormData();
   formData.append('image_file', fs.createReadStream(req.file.path));
@@ -84,9 +83,7 @@ app.post('/api/remove-bg', upload.single('image'), async (req, res) => {
   try {
     const response = await fetch('https://api.remove.bg/v1.0/removebg', {
       method: 'POST',
-      headers: {
-        'X-Api-Key': process.env.REMOVE_BG_API_KEY
-      },
+      headers: { 'X-Api-Key': process.env.REMOVE_BG_API_KEY },
       body: formData,
     });
 
